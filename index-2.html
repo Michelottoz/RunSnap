@@ -1,0 +1,1132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RunSnap</title>
+<meta name="theme-color" content="#E0F2FE">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="RunSnap">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%2338BDF8'/><circle cx='32' cy='32' r='12' fill='white'/></svg>">
+<style>
+:root{--sky50:#F0F9FF;--sky100:#E0F2FE;--sky200:#BAE6FD;--sky400:#38BDF8;--sky500:#0EA5E9;--bg:#F8FAFC;--card:#FFFFFF;--ink:#1E293B;--mut:#64748B;--line:#E2E8F0;--danger:#E11D48;--r:18px;--drawer:272px;--top:56px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);padding-bottom:env(safe-area-inset-bottom)}
+button,input,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+
+/* top bar */
+.topbar{position:sticky;top:0;z-index:30;height:calc(var(--top) + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);display:flex;align-items:center;gap:10px;padding-left:12px;padding-right:14px;background:rgba(224,242,254,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--sky200)}
+.icon-btn{width:40px;height:40px;border:0;border-radius:12px;background:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.08)}
+.topbar h1{margin:0;font-size:18px;font-weight:700;letter-spacing:-.01em}
+.topbar .sp{flex:1}
+.pill{font-size:12px;font-weight:600;background:#fff;border:1px solid var(--sky200);border-radius:999px;padding:5px 10px;color:#0369A1}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(15,23,42,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
+.drawer{position:fixed;top:0;left:0;bottom:0;width:var(--drawer);max-width:82vw;background:#fff;z-index:50;transform:translateX(-102%);transition:transform .25s ease;padding:calc(18px + env(safe-area-inset-top)) 14px 18px;display:flex;flex-direction:column;gap:8px;box-shadow:6px 0 30px rgba(15,23,42,.12)}
+body.drawer-open .drawer{transform:none}
+body.drawer-open .scrim{opacity:1;pointer-events:auto}
+.drawer-head{display:flex;align-items:center;gap:12px;padding:4px 6px 16px}
+.logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(#7DD3FC,#0EA5E9);display:grid;place-items:center;flex:none}
+.logo svg{width:26px;height:26px;fill:#fff}
+.drawer-head strong{display:block;font-size:18px}
+.drawer-head small{color:var(--mut)}
+.nav{display:flex;align-items:center;gap:12px;border:0;background:transparent;border-radius:14px;padding:13px 12px;font-weight:600;font-size:16px;text-align:left;cursor:pointer;width:100%}
+.nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav.on{background:var(--sky100);color:#075985}
+.nav .count{margin-left:auto;background:var(--sky400);color:#082F49;border-radius:999px;font-size:12px;padding:2px 8px}
+.drawer-foot{margin-top:auto;font-size:12px;color:var(--mut);padding:8px 6px}
+@media(min-width:1000px){
+  body{padding-left:var(--drawer)}
+  .drawer{transform:none;box-shadow:none;border-right:1px solid var(--line)}
+  .scrim,#menuBtn{display:none}
+  .topbar{padding-left:20px}
+}
+
+/* layout */
+main{max-width:1120px;margin:0 auto;padding:12px 14px 90px}
+.tab{display:none}.tab.active{display:block}
+.layout{display:grid;gap:14px;grid-template-columns:1fr}
+.preview-col{position:sticky;top:calc(var(--top) + env(safe-area-inset-top));z-index:10;background:linear-gradient(var(--bg) 88%,rgba(248,250,252,0));padding:6px 0 10px}
+.preview-card{background:#fff;border:1px solid var(--sky200);border-radius:var(--r);padding:10px;box-shadow:0 4px 18px rgba(56,189,248,.14)}
+#cv{display:block;margin:0 auto;max-width:100%;max-height:34vh;width:auto;height:auto;border-radius:12px;touch-action:none;background:var(--sky100);cursor:grab}
+.pv-row{display:flex;gap:8px;align-items:center;margin-top:10px}
+.pv-row .seg{flex:1}
+@media(min-width:900px){
+  .layout{grid-template-columns:minmax(340px,430px) 1fr;align-items:start;gap:20px}
+  .preview-col{background:none;padding:0;top:calc(var(--top) + 16px)}
+  #cv{max-height:70vh}
+}
+
+/* cards & fields */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(15,23,42,.04)}
+.card h2{margin:0 0 12px;font-size:15px;letter-spacing:.02em;text-transform:uppercase;color:#0369A1}
+.field{margin-bottom:12px}
+.field:last-child{margin-bottom:0}
+.field>label,.lbl{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--ink)}
+.hint{font-size:12px;color:var(--mut);margin-top:5px}
+input[type=text],input[type=number],select{width:100%;font-size:16px;padding:12px 13px;border:1.5px solid var(--line);border-radius:12px;background:#fff;outline:none;-webkit-appearance:none;appearance:none}
+select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'><path d='M1 1l6 6 6-6' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round'/></svg>");background-repeat:no-repeat;background-position:right 14px center;padding-right:38px}
+input:focus,select:focus{border-color:var(--sky400);box-shadow:0 0 0 4px rgba(56,189,248,.18)}
+input[aria-invalid=true]{border-color:var(--danger)}
+input[type=range]{width:100%;accent-color:var(--sky400);margin:4px 0}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rng{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.rng span{flex:0 0 92px;font-size:13px;color:var(--mut)}
+.seg{display:flex;background:var(--sky50);border:1px solid var(--sky200);border-radius:14px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;border-radius:11px;padding:10px 6px;font-weight:600;font-size:14px;cursor:pointer;color:#0C4A6E;line-height:1.15}
+.seg button small{display:block;font-weight:500;font-size:11px;color:var(--mut)}
+.seg button.on{background:var(--sky400);color:#082F49;box-shadow:0 1px 4px rgba(14,165,233,.35)}
+.seg button.on small{color:#0C4A6E}
+.btn{border:0;border-radius:14px;padding:13px 16px;font-weight:700;font-size:16px;cursor:pointer;background:var(--sky100);color:#075985}
+.btn.primary{background:var(--sky400);color:#082F49;box-shadow:0 4px 14px rgba(56,189,248,.45)}
+.btn.primary:active{transform:translateY(1px)}
+.btn.ghost{background:#fff;border:1.5px solid var(--sky200)}
+.btn.danger{background:#FFE4E6;color:#9F1239}
+.btn.sm{padding:9px 12px;font-size:14px;border-radius:12px}
+.btn.block{width:100%}
+.filebtn{display:flex;align-items:center;justify-content:center;gap:8px;border:2px dashed var(--sky200);background:var(--sky50);border-radius:14px;padding:14px;font-weight:600;color:#075985;cursor:pointer;text-align:center}
+.filebtn input{display:none}
+.readout{display:flex;justify-content:space-between;align-items:center;background:var(--sky50);border:1px solid var(--sky200);border-radius:12px;padding:12px 13px;font-weight:700}
+.readout span:first-child{font-weight:600;color:var(--mut);font-size:13px}
+.quote{background:var(--sky50);border:1px solid var(--sky200);border-radius:14px;padding:12px 14px;font-weight:600;margin-bottom:10px;line-height:1.35}
+.quote small{display:block;color:var(--mut);font-weight:500;margin-top:6px}
+.banner{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--sky200);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14px}
+.banner button{margin-left:auto;border:0;background:transparent;font-size:20px;line-height:1;cursor:pointer;color:var(--mut)}
+
+/* log */
+.log-head{display:flex;justify-content:space-between;align-items:baseline;margin:6px 2px 12px}
+.log-head h2{margin:0;font-size:22px}
+.log-head span{color:var(--mut);font-size:14px}
+details.month{background:#fff;border:1px solid var(--line);border-radius:var(--r);margin-bottom:12px;overflow:hidden}
+details.month>summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:700;display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--sky50)}
+details.month>summary::-webkit-details-marker{display:none}
+details.month>summary:after{content:"";width:9px;height:9px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);transition:transform .2s;flex:none;margin-left:6px}
+details.month[open]>summary:after{transform:rotate(-135deg)}
+.sum-badge{margin-left:auto;font-size:12px;background:var(--sky400);color:#082F49;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:14px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(4,1fr)}}
+.snap{border:0;padding:0;background:#fff;text-align:left;cursor:pointer;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.snap img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:var(--sky100)}
+.snap .meta{padding:8px 10px 10px;font-size:12px;color:var(--mut);line-height:1.35}
+.snap .meta b{display:block;color:var(--ink);font-size:13px}
+.empty{text-align:center;color:var(--mut);padding:50px 20px;background:#fff;border:1px dashed var(--sky200);border-radius:var(--r)}
+
+/* viewer & toast */
+.viewer{position:fixed;inset:0;z-index:80;background:rgba(15,23,42,.92);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.viewer-bar{display:flex;align-items:center;gap:12px;padding:10px 14px;color:#fff}
+.viewer-bar div{font-weight:600;font-size:14px;opacity:.9;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.viewer-body{flex:1;display:grid;place-items:center;min-height:0;padding:0 12px}
+.viewer-body img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px}
+.viewer-actions{display:flex;gap:10px;padding:12px 14px 16px;justify-content:center;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#0F172A;color:#fff;padding:12px 18px;border-radius:14px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;z-index:99;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Open menu">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+  <h1 id="pageTitle">Record Run</h1>
+  <div class="sp"></div>
+  <span class="pill" id="unitPill">Metric</span>
+</header>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Menu">
+  <div class="drawer-head">
+    <div class="logo"><svg viewBox="0 0 24 24"><path d="M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9l1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z"/></svg></div>
+    <div><strong>RunSnap</strong><small>Run photo visualizer</small></div>
+  </div>
+  <button class="nav on" data-tab="record">
+    <svg viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2-2h2l1.5-2h5L16 5h2a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/></svg>
+    Record Run
+  </button>
+  <button class="nav" data-tab="log">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>
+    Run Log Snap <span class="count" id="logCount" hidden>0</span>
+  </button>
+  <div class="drawer-foot">Works offline · Your snaps are stored only on this device.</div>
+</aside>
+
+<main>
+<!-- ================= TAB 1: RECORD RUN ================= -->
+<section class="tab active" id="tab-record">
+  <div id="installBanner" class="banner" hidden>
+    <div>📲 <b>Install RunSnap:</b> tap <b>Share</b> → <b>Add to Home Screen</b>.</div>
+    <button id="bannerClose" aria-label="Dismiss">×</button>
+  </div>
+
+  <div class="layout">
+    <div class="preview-col">
+      <div class="preview-card">
+        <canvas id="cv" width="1080" height="1920"></canvas>
+        <div class="pv-row">
+          <div class="seg" id="dragSeg" title="What your finger drags on the preview">
+            <button data-v="photo" class="on">Move photo</button>
+            <button data-v="route">Move route</button>
+          </div>
+          <button class="icon-btn" id="fullBtn" aria-label="Full-size preview" title="Full-size preview">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+          </button>
+        </div>
+        <button class="btn primary block" id="saveBtn" style="margin-top:10px">Save &amp; Export JPEG</button>
+      </div>
+    </div>
+
+    <div class="controls-col">
+      <div class="card">
+        <h2>Format</h2>
+        <div class="field">
+          <span class="lbl">Units</span>
+          <div class="seg" id="unitSeg">
+            <button data-v="metric" class="on">Metric<small>km · min/km · °C</small></button>
+            <button data-v="imperial">Imperial<small>mi · min/mi · °F</small></button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lbl">Image ratio</span>
+          <div class="seg" id="ratioSeg">
+            <button data-v="1:1">1:1</button>
+            <button data-v="4:5">4:5</button>
+            <button data-v="3:4">3:4</button>
+            <button data-v="9:16" class="on">9:16</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Photos</h2>
+        <div class="field">
+          <label class="filebtn"><input type="file" id="bgFile" accept="image/*"><span id="bgFileLbl">📷 Choose background photo</span></label>
+          <div class="rng"><span>Zoom</span><input type="range" id="bgZoom" min="1" max="4" step="0.01" value="1"></div>
+          <div class="rng"><span>Darken photo</span><input type="range" id="bgDim" min="0" max="60" step="1" value="0"></div>
+          <button class="btn ghost sm" id="bgReset">Reset photo position</button>
+          <div class="hint">Drag the preview to reposition · pinch or use Zoom.</div>
+        </div>
+        <div class="field">
+          <label class="filebtn"><input type="file" id="mapFile" accept="image/*"><span id="mapFileLbl">🗺️ Choose route map screenshot</span></label>
+          <div class="field" style="margin-top:10px">
+            <label for="routeMode">Route detection</label>
+            <select id="routeMode">
+              <option value="auto">Auto — coloured route line</option>
+              <option value="dark">Dark line on light map</option>
+              <option value="light">Light line on dark map</option>
+            </select>
+          </div>
+          <div class="rng"><span>Sensitivity</span><input type="range" id="rtSens" min="0" max="100" step="1" value="50"></div>
+          <div class="rng"><span>Thickness</span><input type="range" id="rtThick" min="0" max="8" step="1" value="2"></div>
+          <div class="rng"><span>Size</span><input type="range" id="rtScale" min="0.3" max="2.2" step="0.01" value="1"></div>
+          <div class="rng"><span>Position X</span><input type="range" id="rtX" min="0" max="100" step="0.5" value="73.6"></div>
+          <div class="rng"><span>Position Y</span><input type="range" id="rtY" min="0" max="100" step="0.5" value="51.8"></div>
+          <div class="hint" id="routeStatus">No route image yet. Only the route line is kept — map text and background are removed.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Run details</h2>
+        <div class="field">
+          <label for="fLoc">Location title</label>
+          <input type="text" id="fLoc" placeholder="Pathum Wan" autocomplete="off">
+          <div class="hint">Shown as “[Location] Running”.</div>
+        </div>
+        <div class="field">
+          <label for="fDate">Date &amp; time</label>
+          <input type="text" id="fDate" placeholder="Nov 28, 04.00am @ Pathum Wan" autocomplete="off">
+          <div class="hint">Run Log Snap groups by the month/day it finds here (e.g. “Nov 28”).</div>
+        </div>
+        <div class="field">
+          <label>Weather</label>
+          <div class="row2">
+            <input type="number" id="fTemp" value="29" step="1" aria-label="Temperature">
+            <select id="fCond" aria-label="Condition">
+              <option>Sunny</option><option>Partly Cloudy</option><option>Cloudy</option><option>Rainy</option><option>Windy</option><option>Clear Night</option>
+            </select>
+          </div>
+          <div class="hint">Temperature in <b id="tempUnit">°C</b></div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="fDist">Distance (<span id="distUnit">km</span>)</label>
+            <input type="text" id="fDist" inputmode="decimal" placeholder="42" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="fTime">Total time</label>
+            <input type="text" id="fTime" inputmode="decimal" placeholder="4.30.00" autocomplete="off">
+            <div class="hint" id="timeHint">h.mm.ss or h:mm:ss</div>
+          </div>
+        </div>
+        <div class="readout"><span>Avg pace (auto)</span><span id="paceOut">–</span></div>
+      </div>
+
+      <div class="card">
+        <h2>Badge &amp; comment</h2>
+        <div class="quote" id="quoteBox">—<small id="quoteMeta"></small></div>
+        <button class="btn block" id="shuffleBtn">🔀 Shuffle</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TAB 2: RUN LOG SNAP ================= -->
+<section class="tab" id="tab-log">
+  <div class="log-head"><h2>Run Log Snap</h2><span id="logTotal"></span></div>
+  <div id="logRoot"></div>
+</section>
+</main>
+
+<div class="viewer" id="viewer" hidden>
+  <div class="viewer-bar"><button class="btn sm" id="vClose">✕ Close</button><div id="vTitle"></div></div>
+  <div class="viewer-body"><img id="vImg" alt="Snap"></div>
+  <div class="viewer-actions" id="vActions"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const pad = n => String(n).padStart(2, '0');
+const KM_PER_MI = 1.609344;
+const DIMS = { '1:1': [1080, 1080], '4:5': [1080, 1350], '3:4': [1080, 1440], '9:16': [1080, 1920] };
+const FONT_COND = '"Avenir Next Condensed","HelveticaNeue-CondensedBold","Roboto Condensed","Arial Narrow",Oswald,"Franklin Gothic Medium",sans-serif';
+const RUNNER = 'M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9l1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z';
+const THUMB = 'M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z';
+const RUNNER_P = new Path2D(RUNNER), THUMB_P = new Path2D(THUMB);
+
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) el.setAttribute(k, v);
+  }
+  kids.flat().forEach(c => { if (c == null || c === false) return; el.append(c.nodeType ? c : document.createTextNode(c)); });
+  return el;
+}
+let toastT = 0;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+/* ---------- state ---------- */
+let prefs = {};
+try { prefs = JSON.parse(localStorage.getItem('runsnap.prefs') || '{}'); } catch (e) {}
+const state = {
+  unit: prefs.unit === 'imperial' ? 'imperial' : 'metric',
+  ratio: DIMS[prefs.ratio] ? prefs.ratio : '9:16',
+  bg: { img: null, zoom: 1, ox: 0, oy: 0 },
+  dim: 0,
+  route: { src: null, canvas: null, cx: 0.736, cy: 0.518, scale: 1, sens: 50, thick: 2, mode: 'auto' },
+  drag: 'photo',
+  location: '', datetime: '', tempC: 29, cond: 'Sunny',
+  distKm: null, timeSec: null,
+  quoteIdx: 0, poolKey: ''
+};
+function savePrefs() {
+  try { localStorage.setItem('runsnap.prefs', JSON.stringify({ unit: state.unit, ratio: state.ratio })); } catch (e) {}
+}
+const isMetric = () => state.unit === 'metric';
+const distToDisplay = km => isMetric() ? km : km / KM_PER_MI;
+const displayToKm = v => isMetric() ? v : v * KM_PER_MI;
+const cToDisplay = c => isMetric() ? c : c * 9 / 5 + 32;
+const displayToC = v => isMetric() ? v : (v - 32) * 5 / 9;
+
+/* ---------- parsing / formatting ---------- */
+function parseTime(str) {
+  if (!str || !str.trim()) return null;
+  const parts = str.trim().split(/[:.]/).map(s => s.trim());
+  if (parts.some(p => p === '' || !/^\d+$/.test(p)) || parts.length > 3) return null;
+  const n = parts.map(Number);
+  let sec;
+  if (n.length === 3) sec = n[0] * 3600 + n[1] * 60 + n[2];
+  else if (n.length === 2) sec = n[0] * 60 + n[1];
+  else sec = n[0] * 60;
+  return sec > 0 ? sec : null;
+}
+function fmtTime(sec) {
+  sec = Math.round(sec);
+  const hh = Math.floor(sec / 3600), mm = Math.floor((sec % 3600) / 60), ss = sec % 60;
+  return hh > 0 ? `${hh}:${pad(mm)}:${pad(ss)}` : `${mm}:${pad(ss)}`;
+}
+function fmtPace(secPerUnit) {
+  if (!isFinite(secPerUnit) || secPerUnit <= 0) return '–';
+  let mm = Math.floor(secPerUnit / 60), ss = Math.round(secPerUnit % 60);
+  if (ss === 60) { mm++; ss = 0; }
+  return `${mm}:${pad(ss)}`;
+}
+function parseDist(str) {
+  const v = parseFloat((str || '').replace(',', '.'));
+  return isFinite(v) && v > 0 ? v : null;
+}
+const MON = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+const MON_RE = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
+function parseRunDate(text, now = new Date()) {
+  text = text || '';
+  let mon = null, day = null;
+  let m = text.match(new RegExp('\\b(' + MON_RE + ')\\b\\.?\\s*,?\\s*(\\d{1,2})\\b', 'i'));
+  if (m) { mon = MON.indexOf(m[1].slice(0, 3).toLowerCase()); day = +m[2]; }
+  else {
+    m = text.match(new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(' + MON_RE + ')\\b', 'i'));
+    if (m) { mon = MON.indexOf(m[2].slice(0, 3).toLowerCase()); day = +m[1]; }
+  }
+  if (mon == null) return now;
+  let year = null;
+  const ym = text.match(/\b(\d{4})\b/);
+  if (ym) { let y = +ym[1]; if (y > 2400) y -= 543; if (y >= 1990 && y <= 2100) year = y; }
+  if (year == null) {
+    year = now.getFullYear();
+    const cand = new Date(year, mon, clamp(day || 1, 1, 31), 12);
+    if (cand - now > 2 * 864e5) year -= 1;
+  }
+  return new Date(year, mon, clamp(day || 1, 1, 31), 12);
+}
+
+/* ---------- comment / milestone rule engine ---------- */
+const HALF_A = ['Sub-{T} half speed — total control.', 'Fast, tough, and locked into sub-{T} half mode.'];
+const MAR_A = ['Sub-{T} marathon execution — respect.', '42.2K of pure focus in sub-{T} territory.'];
+const MAR_B = ['You crushed it — sub-{T} full marathon unlocked!', 'Broke through the marathon wall with a sub-{T} finish.'];
+const MAR_C = ['Sub-{T} full marathon cleared — pure grit.', '42.2K sub-{T} finished proud and strong.'];
+const TEN_A = ['Sub-{T} 10K speed — holding strong to the line.', 'Serious tempo all the way to a sub-{T} 10K.'];
+const TIERS = {
+  '5K': [
+    { limit: 20 * 60, T: '20', p: ['Sub-20 5K is serious speed — well played.', 'Pure race-day energy with a sub-20 5K finish.'] },
+    { limit: 25 * 60, T: '25', p: ['You crushed it — sub-25 5K in the bag!', 'Fast, sharp, and locked into sub-25 5K.'] },
+    { limit: 30 * 60, T: '30', p: ['Sub-30 5K unlocked — clean and snappy.', 'Smooth sub-30 5K, zero hesitation.'] }
+  ],
+  '10K': [
+    { limit: 40 * 60, T: '40', p: TEN_A },
+    { limit: 45 * 60, T: '45', p: TEN_A },
+    { limit: 50 * 60, T: '50', p: ['You crushed it — sub-50 10K unlocked!', 'Sharp pacing to seal a sub-50 10K.'] },
+    { limit: 60 * 60, T: '60', p: ['Sub-1-hour 10K done — super clean.', 'Steady rhythm all the way to a sub-60 10K.'] }
+  ],
+  'Half': [
+    { limit: 90 * 60, T: '1:30', p: HALF_A },
+    { limit: 105 * 60, T: '1:45', p: HALF_A },
+    { limit: 120 * 60, T: '2', p: ['You crushed it — sub-2 half marathon!', 'Big milestone cleared with a sub-2 half finish.'] },
+    { limit: 150 * 60, T: '2:30', p: ['Sub-2:30 half in the books — strong endurance.', 'Calm, consistent, and right on sub-2:30 pace.'] },
+    { limit: 180 * 60, T: '3', p: ['Sub-3 half marathon — solid work.', '21K sub-3 wrapped up cool and steady.'] }
+  ],
+  'Full': [
+    { limit: 180 * 60, T: '3', p: MAR_A },
+    { limit: 210 * 60, T: '3:30', p: MAR_A },
+    { limit: 240 * 60, T: '4', p: MAR_B },
+    { limit: 270 * 60, T: '4:30', p: MAR_B },
+    { limit: 300 * 60, T: '5', p: MAR_C },
+    { limit: 360 * 60, T: '6', p: MAR_C }
+  ]
+};
+const ENC_POOL = [
+  'No sub hit today — showing up still counts.',
+  'Missed the sub today, still beat your couch.',
+  'Every step out the door has value, sub or not.',
+  'No sub needed today — moving is a win.',
+  'Missed the sub today, never gave up.',
+  'Crossed the line without a sub, pure runner heart.',
+  'No sub on the clock, still got the work done.',
+  'Tough run today, sub or no sub you made it happen.',
+  "You don't need a sub every run — just keep rolling.",
+  "No sub today, healthy and clear-headed — that's a win.",
+  'Easy effort, no sub needed for getting it done.',
+  'Another clean run in the books, sub or no sub.'
+];
+function catFromKm(d) {
+  if (d >= 4.8 && d <= 5.6) return '5K';
+  if (d >= 9.7 && d <= 10.9) return '10K';
+  if (d >= 20.5 && d <= 22.5) return 'Half';
+  if (d >= 41 && d <= 44.5) return 'Full';
+  return 'Fun';
+}
+const CAT_NAME = { '5K': '5K', '10K': 'Mini', 'Half': 'Half', 'Full': 'Full', 'Fun': 'Fun Run' };
+const CAT_FULL = { '5K': '5K', '10K': '10K / Mini', 'Half': 'Half marathon', 'Full': 'Full marathon', 'Fun': 'Fun Run' };
+
+function buildComment(km, sec) {
+  const cat = catFromKm(km);
+  const tiers = TIERS[cat];
+  const hit = tiers ? (tiers.find(t => sec < t.limit) || null) : null;
+  let pool = [];
+  if (hit) {
+    hit.p.forEach(p => pool.push(p.replace(/\{T\}/g, hit.T)));
+  } else {
+    pool = [
+      `No sub hit today — showing up for your ${CAT_NAME[cat]} still counts.`,
+      `No sub needed today — finishing your ${CAT_NAME[cat]} is a win.`,
+      ...ENC_POOL
+    ];
+  }
+  const badge = hit ? (cat === 'Full' ? 'gold' : cat === 'Half' ? 'silver' : 'bronze') : 'thumb';
+  const key = [cat, hit ? hit.T : '-'].join('|');
+  if (key !== state.poolKey) {
+    state.poolKey = key;
+    state.quoteIdx = Math.floor(Math.random() * pool.length);
+  }
+  const comment = pool[state.quoteIdx % pool.length];
+  return { cat, hit, badge, comment, poolSize: pool.length };
+}
+
+/* ---------- derived values ---------- */
+function compute() {
+  const km = state.distKm ?? displayToKm(isMetric() ? 42 : 26.2);
+  const sec = state.timeSec ?? 4 * 3600 + 30 * 60;
+  const dd = distToDisplay(km);
+  const c = buildComment(km, sec);
+  const temp = state.tempC == null ? null : Math.round(cToDisplay(state.tempC));
+  const weather = 'Weather : ' + (temp == null ? '' : `${temp}°${isMetric() ? 'C' : 'F'}, `) + state.cond;
+  return {
+    km, sec, dd, c,
+    distText: dd.toFixed(2),
+    timeText: fmtTime(sec),
+    paceText: fmtPace(sec / dd),
+    paceUnit: isMetric() ? '/km' : '/mi',
+    distUnit: isMetric() ? 'km' : 'mi',
+    loc: state.location.trim() || 'Pathum Wan',
+    dt: state.datetime.trim() || 'Nov 28, 04.00am @ Pathum Wan',
+    weather
+  };
+}
+
+/* ---------- canvas drawing ---------- */
+const cv = $('#cv'), ctx = cv.getContext('2d');
+const font = (w, s) => `${w} ${s}px ${FONT_COND}`;
+function fitSize(c, text, maxW, weight, size, min) {
+  let s = size; c.font = font(weight, s);
+  while (c.measureText(text).width > maxW && s > min) { s -= 2; c.font = font(weight, s); }
+  return s;
+}
+function wrapText(c, text, maxW) {
+  const words = text.split(/\s+/), lines = []; let cur = '';
+  for (const w of words) {
+    const t = cur ? cur + ' ' + w : w;
+    if (c.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+function drawBg(c, W, H) {
+  const b = state.bg;
+  if (!b.img) {
+    const g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#7DD3FC'); g.addColorStop(.55, '#BAE6FD'); g.addColorStop(1, '#94A3B8');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.fillStyle = 'rgba(255,255,255,.75)'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = font(600, 44); c.fillText('Add your photo', W / 2, H * 0.6);
+    c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    return;
+  }
+  const iw = b.img.width, ih = b.img.height;
+  const base = Math.max(W / iw, H / ih) * b.zoom;
+  const dw = iw * base, dh = ih * base;
+  const mx = Math.max(0, (dw - W) / 2), my = Math.max(0, (dh - H) / 2);
+  b.ox = clamp(b.ox, -mx, mx); b.oy = clamp(b.oy, -my, my);
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(b.img, (W - dw) / 2 + b.ox, (H - dh) / 2 + b.oy, dw, dh);
+}
+function drawRoute(c, W, H, k) {
+  const rc = state.route.canvas; if (!rc) return;
+  const maxDim = 0.40 * W * state.route.scale;
+  const sc = maxDim / Math.max(rc.width, rc.height);
+  const dw = rc.width * sc, dh = rc.height * sc;
+  c.save();
+  c.imageSmoothingQuality = 'high';
+  c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 8 * k; c.shadowOffsetY = 2 * k;
+  c.drawImage(rc, state.route.cx * W - dw / 2, state.route.cy * H - dh / 2, dw, dh);
+  c.restore();
+}
+function drawMedal(c, cx, cy, R, k, kind) {
+  // Medal look & colours copied exactly from Finisher_Verified.html
+  const MEDAL = {
+    gold: { hi: '#FFE58A', mid: '#F2B632', lo: '#A8740F', star: '#FFF3C4' },
+    silver: { hi: '#F5F7FA', mid: '#BFC6CE', lo: '#7C858F', star: '#FFFFFF' },
+    bronze: { hi: '#F0B07A', mid: '#C9772F', lo: '#7A4318', star: '#FFD9B3' }
+  };
+  const t = MEDAL[kind];
+  const r = R;                    // disc radius (same on-screen size as before)
+  const s = r / 0.36;             // reference badge size (r = s * 0.36)
+  const y = cy + r + 2 * (s / 88) - s; // reference: cy = y + s - r - 2
+  const f = s / 88;               // scale for fixed-px values (reference badge = 88px)
+  const poly = (pts) => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.fill(); };
+  const setShadow = (on, blur, oy, alpha) => {
+    c.shadowColor = on ? 'rgba(0,0,0,' + alpha + ')' : 'transparent';
+    c.shadowBlur = on ? blur * f : 0; c.shadowOffsetX = 0; c.shadowOffsetY = on ? oy * f : 0;
+  };
+  c.save();
+  setShadow(true, 8, 3, 0.5);
+  c.fillStyle = '#D8453B'; poly([[cx - .30 * s, y], [cx - .08 * s, y], [cx + .14 * s, cy], [cx - .10 * s, cy]]);
+  c.fillStyle = '#2B63D9'; poly([[cx + .30 * s, y], [cx + .08 * s, y], [cx - .14 * s, cy], [cx + .10 * s, cy]]);
+  const g = c.createRadialGradient(cx - r * .35, cy - r * .4, r * .1, cx, cy, r);
+  g.addColorStop(0, t.hi); g.addColorStop(.55, t.mid); g.addColorStop(1, t.lo);
+  c.fillStyle = g; c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
+  setShadow(false);
+  c.lineWidth = 2.5 * f; c.strokeStyle = t.lo; c.beginPath(); c.arc(cx, cy, r - 1.5 * f, 0, Math.PI * 2); c.stroke();
+  c.lineWidth = 2 * f; c.strokeStyle = t.hi; c.beginPath(); c.arc(cx, cy, r * .74, 0, Math.PI * 2); c.stroke();
+  c.fillStyle = t.star; c.strokeStyle = t.lo; c.lineWidth = 1.5 * f; c.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const rad = i % 2 ? r * .2 : r * .48, a = -Math.PI / 2 + i * Math.PI / 5;
+    const px = cx + Math.cos(a) * rad, py = cy + Math.sin(a) * rad;
+    i ? c.lineTo(px, py) : c.moveTo(px, py);
+  }
+  c.closePath(); c.fill(); c.stroke();
+  c.restore();
+}
+function drawGlyph(c, path, x, y, size) {
+  c.save(); c.translate(x, y); c.scale(size / 24, size / 24); c.fillStyle = '#fff'; c.fill(path); c.restore();
+}
+function drawBadgeAndComment(c, W, H, k, info) {
+  const cx = 107 * k, cy = 95 * k;
+  if (info.c.badge === 'thumb') drawGlyph(c, THUMB_P, cx - 44 * k, cy - 42 * k, 88 * k);
+  else drawMedal(c, cx, cy, 48 * k, k, info.c.badge);
+  const x0 = 182 * k, maxW = W - x0 - 112 * k;
+  c.fillStyle = '#fff'; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  let s = 58 * k, lines;
+  for (;;) {
+    c.font = font(700, s); lines = wrapText(c, info.c.comment, maxW);
+    if (lines.length <= 2 || s <= 32 * k) break; s -= 3 * k;
+  }
+  const lh = s * 1.08, total = lines.length * lh;
+  let y = cy - total / 2 + lh * 0.82;
+  lines.forEach(l => { c.fillText(l, x0, y); y += lh; });
+}
+function drawHeader(c, W, H, k, info) {
+  c.fillStyle = '#fff'; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  drawGlyph(c, RUNNER_P, 46 * k, 206 * k, 56 * k);
+  const title = `${info.loc} Running`;
+  fitSize(c, title, W - 108 * k - 120 * k, 700, 72 * k, 36 * k);
+  c.fillText(title, 108 * k, 262 * k);
+  c.fillStyle = 'rgba(255,255,255,.93)';
+  fitSize(c, info.dt, W - 48 * k - 120 * k, 400, 50 * k, 28 * k);
+  c.fillText(info.dt, 48 * k, 336 * k);
+  c.fillStyle = '#fff';
+  fitSize(c, info.weather, W - 48 * k - 120 * k, 400, 50 * k, 28 * k);
+  c.fillText(info.weather, 46 * k, 421 * k);
+}
+function drawStats(c, W, H, k, info) {
+  const last = H - 272 * k, gap = 163 * k, x = 52 * k;
+  const rows = [['DISTANCE', info.distText, info.distUnit], ['TOTAL TIME', info.timeText, ''], ['AVG PACE', info.paceText, info.paceUnit]];
+  c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  rows.forEach((r, i) => {
+    const vy = last - (2 - i) * gap, ly = vy - 74 * k;
+    c.fillStyle = 'rgba(255,255,255,.88)'; c.font = font(400, 40 * k); c.fillText(r[0], x, ly);
+    c.fillStyle = '#fff'; c.font = font(700, 84 * k); c.fillText(r[1], x, vy);
+    if (r[2]) {
+      const w = c.measureText(r[1]).width;
+      c.font = font(400, 44 * k); c.fillText(r[2], x + w + 8 * k, vy);
+    }
+  });
+  const top = last - 2 * gap - 74 * k - 67 * k, bottom = last + 57 * k;
+  c.strokeStyle = 'rgba(255,255,255,.92)'; c.lineWidth = 3 * k; c.lineCap = 'round';
+  for (let y = top; y < bottom; y += 21 * k) {
+    c.beginPath(); c.moveTo(5 * k, y + 14 * k); c.lineTo(31 * k, y - 2 * k); c.stroke();
+  }
+}
+function drawTag(c, W, H, k) {
+  const label = 'Finisher Verified';
+  c.save();
+  c.font = font(700, 44 * k);
+  const tw = c.measureText(label).width, th = tw + 70 * k, tw2 = 92 * k, ty = 148 * k;
+  c.fillStyle = 'rgba(156,163,175,.93)';
+  c.fillRect(W - tw2, ty, tw2, th);
+  c.translate(W - tw2 / 2, ty + th / 2); c.rotate(Math.PI / 2);
+  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.shadowColor = 'rgba(0,0,0,.28)'; c.shadowBlur = 4 * k;
+  c.fillText(label, 0, 2 * k);
+  c.restore();
+}
+let lastInfo = null;
+function render() {
+  const [W, H] = DIMS[state.ratio];
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const k = Math.min(1, H / 1500);
+  const c = ctx;
+  c.clearRect(0, 0, W, H);
+  drawBg(c, W, H);
+  if (state.dim > 0) { c.fillStyle = `rgba(0,0,0,${state.dim})`; c.fillRect(0, 0, W, H); }
+  const info = compute(); lastInfo = info;
+  drawRoute(c, W, H, k);
+  c.save();
+  c.shadowColor = 'rgba(0,0,0,.38)'; c.shadowBlur = 10 * k; c.shadowOffsetY = 2 * k;
+  drawBadgeAndComment(c, W, H, k, info);
+  drawHeader(c, W, H, k, info);
+  drawStats(c, W, H, k, info);
+  c.restore();
+  drawTag(c, W, H, k);
+  updateReadouts(info);
+}
+let raf = 0;
+function scheduleRender() { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; render(); }); }
+
+function updateReadouts(info) {
+  $('#paceOut').textContent = `${info.paceText} ${info.paceUnit}`;
+  const names = { gold: 'Gold medal', silver: 'Silver medal', bronze: 'Bronze medal', thumb: 'Good Job thumbs-up' };
+  $('#quoteBox').firstChild.textContent = info.c.comment;
+  $('#quoteMeta').textContent = `${names[info.c.badge]} · ${CAT_FULL[info.c.cat]}${info.c.hit ? ' · sub-' + info.c.hit.T : ''}` +
+    (info.c.poolSize > 1 ? ` · ${(state.quoteIdx % info.c.poolSize) + 1}/${info.c.poolSize}` : '');
+  $('#unitPill').textContent = isMetric() ? 'Metric' : 'Imperial';
+}
+
+/* ---------- image loading ---------- */
+function fileToCanvas(file, maxDim) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const sc = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * sc)); c.height = Math.max(1, Math.round(img.naturalHeight * sc));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res(c);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Could not read that image')); };
+    img.src = url;
+  });
+}
+
+/* ---------- route extraction ---------- */
+let _h = 0, _s = 0, _v = 0;
+function hsv(r, g, b) {
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  _v = mx / 255; _s = mx ? d / mx : 0;
+  if (!d) { _h = 0; return; }
+  let hh;
+  if (mx === r) hh = ((g - b) / d) % 6; else if (mx === g) hh = (b - r) / d + 2; else hh = (r - g) / d + 4;
+  hh *= 60; if (hh < 0) hh += 360; _h = hh;
+}
+const angDiff = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+
+function processRoute() {
+  const r = state.route, st = $('#routeStatus');
+  if (!r.src) { r.canvas = null; st.textContent = 'No route image yet. Only the route line is kept — map text and background are removed.'; scheduleRender(); return; }
+  const sc = Math.min(1, 700 / Math.max(r.src.width, r.src.height));
+  const w = Math.max(1, Math.round(r.src.width * sc)), hgt = Math.max(1, Math.round(r.src.height * sc));
+  const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = hgt;
+  const tc = tmp.getContext('2d', { willReadFrequently: true });
+  tc.drawImage(r.src, 0, 0, w, hgt);
+  const px = tc.getImageData(0, 0, w, hgt).data, n = w * hgt;
+  const mask = new Uint8Array(n), s = r.sens / 100;
+  let used = r.mode;
+
+  if (used === 'auto') {
+    const hist = new Float32Array(72); let total = 0;
+    for (let i = 0; i < n; i++) {
+      if (px[i * 4 + 3] < 128) continue;
+      hsv(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]);
+      if (_s > 0.3 && _v > 0.25) { const wgt = _s * _v; hist[Math.floor(_h / 5) % 72] += wgt; total += wgt; }
+    }
+    if (total < n * 0.0008) used = 'dark';
+    else {
+      let best = 0, bestSum = -1;
+      for (let b = 0; b < 72; b++) { let sum = 0; for (let j = -2; j <= 2; j++) sum += hist[(b + j + 72) % 72]; if (sum > bestSum) { bestSum = sum; best = b; } }
+      let sx = 0, sy = 0;
+      for (let j = -2; j <= 2; j++) { const bi = (best + j + 72) % 72, ang = (bi * 5 + 2.5) * Math.PI / 180; sx += hist[bi] * Math.cos(ang); sy += hist[bi] * Math.sin(ang); }
+      let center = Math.atan2(sy, sx) * 180 / Math.PI; if (center < 0) center += 360;
+      const tol = 14 + 26 * s, satMin = 0.72 - 0.5 * s;
+      for (let i = 0; i < n; i++) {
+        if (px[i * 4 + 3] < 128) continue;
+        hsv(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]);
+        if (_s >= satMin && _v >= 0.22 && angDiff(_h, center) <= tol) mask[i] = 1;
+      }
+    }
+  }
+  if (used === 'dark' || used === 'light') {
+    const thr = 40 + 120 * s;
+    for (let i = 0; i < n; i++) {
+      if (px[i * 4 + 3] < 128) continue;
+      const lum = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
+      if (used === 'dark' ? lum < thr : lum > 255 - thr) mask[i] = 1;
+    }
+  }
+  // 1px dilation joins anti-aliased gaps
+  const m1 = new Uint8Array(n);
+  for (let y = 0; y < hgt; y++) for (let x = 0; x < w; x++) {
+    if (!mask[y * w + x]) continue;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const xx = x + dx, yy = y + dy;
+      if (xx >= 0 && yy >= 0 && xx < w && yy < hgt) m1[yy * w + xx] = 1;
+    }
+  }
+  // connected components: drop small blobs (text, icons)
+  const lab = new Int32Array(n), sizes = [0], stack = new Int32Array(n); let nl = 0;
+  for (let i = 0; i < n; i++) {
+    if (!m1[i] || lab[i]) continue;
+    nl++; let sp = 0, size = 0; stack[sp++] = i; lab[i] = nl;
+    while (sp) {
+      const p = stack[--sp]; size++;
+      const x = p % w, y = (p / w) | 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= hgt) continue;
+        const q = yy * w + xx; if (m1[q] && !lab[q]) { lab[q] = nl; stack[sp++] = q; }
+      }
+    }
+    sizes[nl] = size;
+  }
+  const largest = Math.max(0, ...sizes), minKeep = Math.max(15, largest * 0.05);
+  let x0 = w, y0 = hgt, x1 = -1, y1 = -1, kept = 0;
+  const keep = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    if (m1[i] && sizes[lab[i]] >= minKeep) {
+      keep[i] = 1; kept++;
+      const x = i % w, y = (i / w) | 0;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+  }
+  if (!kept) { r.canvas = null; st.textContent = 'No route found — try another detection mode or raise sensitivity.'; scheduleRender(); return; }
+  const th = r.thick, padPx = th + 2, bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+  const mc = document.createElement('canvas'); mc.width = bw + padPx * 2; mc.height = bh + padPx * 2;
+  const mctx = mc.getContext('2d'), id = mctx.createImageData(mc.width, mc.height);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    if (!keep[y * w + x]) continue;
+    const o = ((y - y0 + padPx) * mc.width + (x - x0 + padPx)) * 4;
+    id.data[o] = id.data[o + 1] = id.data[o + 2] = 255; id.data[o + 3] = 255;
+  }
+  mctx.putImageData(id, 0, 0);
+  const fc = document.createElement('canvas'); fc.width = mc.width; fc.height = mc.height;
+  const fctx = fc.getContext('2d'); fctx.imageSmoothingEnabled = false;
+  for (let dy = -th; dy <= th; dy++) for (let dx = -th; dx <= th; dx++) if (dx * dx + dy * dy <= th * th) fctx.drawImage(mc, dx, dy);
+  r.canvas = fc;
+  st.textContent = `Route detected (${used === 'auto' ? 'coloured line' : used + ' line'}). Drag it on the preview or use the sliders.`;
+  scheduleRender();
+}
+let routeT = 0;
+function scheduleRoute() { clearTimeout(routeT); routeT = setTimeout(processRoute, 120); }
+
+/* ---------- form wiring ---------- */
+function bindSeg(root, cb) {
+  root.addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]'); if (!b) return;
+    setSeg(root, b.dataset.v); cb(b.dataset.v);
+  });
+}
+function setSeg(root, v) { $$('button', root).forEach(x => x.classList.toggle('on', x.dataset.v === v)); }
+const fmtInput = v => String(+v.toFixed(2));
+
+function applyUnitLabels() {
+  $('#distUnit').textContent = distUnitName();
+  $('#tempUnit').textContent = isMetric() ? '°C' : '°F';
+  $('#fDist').placeholder = isMetric() ? '42' : '26.2';
+}
+const distUnitName = () => isMetric() ? 'km' : 'mi';
+function setUnit(u) {
+  state.unit = u; setSeg($('#unitSeg'), u);
+  if (state.distKm != null) $('#fDist').value = fmtInput(distToDisplay(state.distKm));
+  if (state.tempC != null) $('#fTemp').value = Math.round(cToDisplay(state.tempC));
+  applyUnitLabels(); savePrefs(); render(); renderLog();
+}
+bindSeg($('#unitSeg'), setUnit);
+bindSeg($('#ratioSeg'), v => { state.ratio = v; savePrefs(); render(); });
+bindSeg($('#dragSeg'), v => { state.drag = v; });
+
+$('#fLoc').addEventListener('input', e => { state.location = e.target.value; scheduleRender(); });
+$('#fDate').addEventListener('input', e => { state.datetime = e.target.value; scheduleRender(); });
+$('#fTemp').addEventListener('input', e => {
+  const v = parseFloat(e.target.value);
+  state.tempC = isFinite(v) ? displayToC(v) : null; scheduleRender();
+});
+$('#fCond').addEventListener('change', e => { state.cond = e.target.value; scheduleRender(); });
+$('#fDist').addEventListener('input', e => {
+  const v = parseDist(e.target.value);
+  state.distKm = v == null ? null : displayToKm(v);
+  e.target.setAttribute('aria-invalid', e.target.value.trim() && v == null ? 'true' : 'false');
+  scheduleRender();
+});
+$('#fTime').addEventListener('input', e => {
+  const sec = parseTime(e.target.value);
+  state.timeSec = sec;
+  const bad = e.target.value.trim() && sec == null;
+  e.target.setAttribute('aria-invalid', bad ? 'true' : 'false');
+  $('#timeHint').textContent = sec ? `Shown as ${fmtTime(sec)}` : (bad ? 'Use h.mm.ss or h:mm:ss' : 'h.mm.ss or h:mm:ss');
+  scheduleRender();
+});
+$('#shuffleBtn').addEventListener('click', () => {
+  const n = lastInfo ? lastInfo.c.poolSize : 1;
+  if (n > 1) { let i; do { i = Math.floor(Math.random() * n); } while (i === state.quoteIdx % n); state.quoteIdx = i; }
+  render();
+});
+
+// photo controls
+$('#bgFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    state.bg.img = await fileToCanvas(f, 2800); state.bg.zoom = 1; state.bg.ox = state.bg.oy = 0;
+    $('#bgZoom').value = 1; $('#bgFileLbl').textContent = '✅ ' + (f.name.length > 28 ? f.name.slice(0, 25) + '…' : f.name);
+    render();
+  } catch (err) { toast(err.message); }
+});
+$('#bgZoom').addEventListener('input', e => { state.bg.zoom = +e.target.value; scheduleRender(); });
+$('#bgDim').addEventListener('input', e => { state.dim = +e.target.value / 100; scheduleRender(); });
+$('#bgReset').addEventListener('click', () => { state.bg.zoom = 1; state.bg.ox = state.bg.oy = 0; $('#bgZoom').value = 1; render(); });
+
+// route controls
+$('#mapFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    state.route.src = await fileToCanvas(f, 1400);
+    $('#mapFileLbl').textContent = '✅ ' + (f.name.length > 28 ? f.name.slice(0, 25) + '…' : f.name);
+    processRoute();
+  } catch (err) { toast(err.message); }
+});
+$('#routeMode').addEventListener('change', e => { state.route.mode = e.target.value; scheduleRoute(); });
+$('#rtSens').addEventListener('input', e => { state.route.sens = +e.target.value; scheduleRoute(); });
+$('#rtThick').addEventListener('input', e => { state.route.thick = +e.target.value; scheduleRoute(); });
+$('#rtScale').addEventListener('input', e => { state.route.scale = +e.target.value; scheduleRender(); });
+$('#rtX').addEventListener('input', e => { state.route.cx = +e.target.value / 100; scheduleRender(); });
+$('#rtY').addEventListener('input', e => { state.route.cy = +e.target.value / 100; scheduleRender(); });
+function syncRouteSliders() {
+  $('#rtX').value = (state.route.cx * 100).toFixed(1); $('#rtY').value = (state.route.cy * 100).toFixed(1); $('#rtScale').value = state.route.scale;
+}
+
+/* ---------- drag / pinch on preview ---------- */
+const ptrs = new Map(); let pinch0 = null;
+const pDist = () => { const [a, b] = [...ptrs.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size === 2) pinch0 = { d: pDist(), zoom: state.bg.zoom, scale: state.route.scale };
+  cv.style.cursor = 'grabbing';
+});
+cv.addEventListener('pointermove', e => {
+  const prev = ptrs.get(e.pointerId); if (!prev) return;
+  const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const rect = cv.getBoundingClientRect(), f = cv.width / rect.width;
+  if (ptrs.size === 2 && pinch0) {
+    const ratio = pDist() / pinch0.d;
+    if (state.drag === 'photo') { state.bg.zoom = clamp(pinch0.zoom * ratio, 1, 4); $('#bgZoom').value = state.bg.zoom; }
+    else { state.route.scale = clamp(pinch0.scale * ratio, 0.3, 2.2); syncRouteSliders(); }
+  } else if (ptrs.size === 1) {
+    if (state.drag === 'photo') { state.bg.ox += dx * f; state.bg.oy += dy * f; }
+    else {
+      state.route.cx = clamp(state.route.cx + dx * f / cv.width, 0, 1);
+      state.route.cy = clamp(state.route.cy + dy * f / cv.height, 0, 1); syncRouteSliders();
+    }
+  }
+  scheduleRender();
+});
+const endPtr = e => { ptrs.delete(e.pointerId); pinch0 = null; if (!ptrs.size) cv.style.cursor = 'grab'; };
+cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  const d = Math.exp(-e.deltaY * 0.002);
+  if (state.drag === 'photo') { state.bg.zoom = clamp(state.bg.zoom * d, 1, 4); $('#bgZoom').value = state.bg.zoom; }
+  else { state.route.scale = clamp(state.route.scale * d, 0.3, 2.2); syncRouteSliders(); }
+  scheduleRender();
+}, { passive: false });
+
+/* ---------- IndexedDB ---------- */
+function openDb() {
+  return new Promise((res, rej) => {
+    if (!window.indexedDB) return rej(new Error('IndexedDB not available'));
+    const rq = indexedDB.open('runsnap', 1);
+    rq.onupgradeneeded = () => { const db = rq.result; db.createObjectStore('snaps', { keyPath: 'id', autoIncrement: true }); db.createObjectStore('full', { keyPath: 'id' }); };
+    rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error);
+  });
+}
+let dbp = null;
+const getDb = () => dbp || (dbp = openDb());
+const reqP = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+async function addSnap(meta, thumb, full) {
+  const db = await getDb();
+  return new Promise((res, rej) => {
+    const t = db.transaction(['snaps', 'full'], 'readwrite');
+    const rq = t.objectStore('snaps').add({ ...meta, thumb });
+    rq.onsuccess = () => { t.objectStore('full').put({ id: rq.result, blob: full }); };
+    t.oncomplete = () => res(rq.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+  });
+}
+async function allSnaps() { const db = await getDb(); return reqP(db.transaction('snaps').objectStore('snaps').getAll()); }
+async function getFull(id) { const db = await getDb(); const r = await reqP(db.transaction('full').objectStore('full').get(id)); return r && r.blob; }
+async function delSnap(id) {
+  const db = await getDb();
+  return new Promise((res, rej) => {
+    const t = db.transaction(['snaps', 'full'], 'readwrite');
+    t.objectStore('snaps').delete(id); t.objectStore('full').delete(id);
+    t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+  });
+}
+
+/* ---------- save / export ---------- */
+const canvasToBlob = (c, type, q) => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('Export failed')), type, q));
+const preferShare = !!navigator.canShare && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+async function deliver(blob, filename) {
+  const file = new File([blob], filename, { type: 'image/jpeg' });
+  if (preferShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'RunSnap' }); return 'shared'; }
+    catch (e) { if (e && e.name === 'AbortError') return 'cancelled'; }
+  }
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  return 'downloaded';
+}
+async function makeThumb() {
+  const t = document.createElement('canvas'); t.width = 420; t.height = Math.round(420 * cv.height / cv.width);
+  t.getContext('2d').drawImage(cv, 0, 0, t.width, t.height);
+  return canvasToBlob(t, 'image/jpeg', 0.8);
+}
+let saving = false;
+async function saveAndExport() {
+  if (saving) return;
+  if (state.distKm == null || state.timeSec == null) { toast('Enter your distance and total time first'); (state.distKm == null ? $('#fDist') : $('#fTime')).focus(); return; }
+  saving = true; $('#saveBtn').disabled = true;
+  try {
+    render();
+    const info = lastInfo, now = new Date();
+    const runDate = parseRunDate(state.datetime, now);
+    const blob = await canvasToBlob(cv, 'image/jpeg', 0.92);
+    const name = `RunSnap_${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.jpg`;
+    const meta = {
+      createdAt: now.toISOString(), runDate: runDate.toISOString(),
+      monthKey: `${runDate.getFullYear()}-${pad(runDate.getMonth() + 1)}`,
+      dateText: state.datetime.trim(), location: state.location.trim() || info.loc,
+      distKm: info.km, timeSec: info.sec, timeText: info.timeText, paceSecPerKm: info.sec / info.km,
+      badge: info.c.badge, comment: info.c.comment, ratio: state.ratio
+    };
+    const sharing = deliver(blob, name);
+    const storing = makeThumb().then(th => addSnap(meta, th, blob));
+    const [how] = await Promise.allSettled([sharing, storing]).then(rs => rs.map(r => r.status === 'fulfilled' ? r.value : null));
+    const stored = (await storing.then(() => true, () => false));
+    if (stored) { toast(how === 'cancelled' ? 'Saved to Run Log Snap ✓' : 'Exported & saved to Run Log Snap ✓'); refreshCount(); renderLog(); }
+    else toast('Exported, but could not save to Run Log (storage unavailable)');
+  } catch (e) { toast(e.message || 'Something went wrong'); }
+  finally { saving = false; $('#saveBtn').disabled = false; }
+}
+$('#saveBtn').addEventListener('click', saveAndExport);
+
+/* ---------- viewer ---------- */
+let vUrl = null;
+function openViewer({ blob, title, actions }) {
+  closeViewer();
+  vUrl = URL.createObjectURL(blob);
+  $('#vImg').src = vUrl; $('#vTitle').textContent = title || '';
+  const box = $('#vActions'); box.textContent = '';
+  (actions || []).forEach(a => box.append(h('button', { class: 'btn ' + (a.cls || ''), onclick: a.fn }, a.label)));
+  $('#viewer').hidden = false;
+}
+function closeViewer() {
+  $('#viewer').hidden = true; $('#vImg').removeAttribute('src');
+  if (vUrl) { URL.revokeObjectURL(vUrl); vUrl = null; }
+}
+$('#vClose').addEventListener('click', closeViewer);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeViewer(); document.body.classList.remove('drawer-open'); } });
+$('#fullBtn').addEventListener('click', async () => {
+  render();
+  openViewer({ blob: await canvasToBlob(cv, 'image/jpeg', 0.85), title: 'Preview' });
+});
+
+/* ---------- Run Log Snap tab ---------- */
+let thumbUrls = [];
+const BADGE_EMOJI = { gold: '🥇', silver: '🥈', bronze: '🥉', thumb: '👍' };
+async function refreshCount() {
+  try { const n = (await allSnaps()).length; const el = $('#logCount'); el.hidden = !n; el.textContent = n; } catch (e) {}
+}
+async function renderLog() {
+  const root = $('#logRoot');
+  thumbUrls.forEach(u => URL.revokeObjectURL(u)); thumbUrls = [];
+  let snaps = [];
+  try { snaps = await allSnaps(); }
+  catch (e) { root.replaceChildren(h('div', { class: 'empty' }, 'Saved snaps are unavailable in this browser mode (private browsing?).')); return; }
+  const cnt = $('#logCount'); cnt.hidden = !snaps.length; cnt.textContent = snaps.length;
+  const u = distUnitName();
+  if (!snaps.length) {
+    $('#logTotal').textContent = '';
+    root.replaceChildren(h('div', { class: 'empty' }, h('div', { style: 'font-size:40px' }, '🏃'), h('p', {}, 'No snaps yet.'), h('p', {}, 'Create one in “Record Run” and tap Save & Export JPEG — it will appear here.')));
+    return;
+  }
+  snaps.sort((a, b) => new Date(b.runDate) - new Date(a.runDate) || b.id - a.id);
+  const groups = new Map();
+  snaps.forEach(s => { if (!groups.has(s.monthKey)) groups.set(s.monthKey, []); groups.get(s.monthKey).push(s); });
+  const totalKm = snaps.reduce((a, s) => a + s.distKm, 0);
+  $('#logTotal').textContent = `${snaps.length} run${snaps.length === 1 ? '' : 's'} · ${distToDisplay(totalKm).toFixed(1)} ${u}`;
+  const frag = document.createDocumentFragment();
+  let first = true;
+  groups.forEach((list, key) => {
+    const [y, m] = key.split('-').map(Number);
+    const monthName = new Date(y, m - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
+    const km = list.reduce((a, s) => a + s.distKm, 0);
+    const grid = h('div', { class: 'grid' });
+    list.forEach(s => {
+      const url = URL.createObjectURL(s.thumb); thumbUrls.push(url);
+      const dd = distToDisplay(s.distKm), pace = fmtPace(s.timeSec / dd);
+      const d = new Date(s.runDate);
+      grid.append(h('button', { class: 'snap', onclick: () => openSnap(s) },
+        h('img', { src: url, alt: s.location, loading: 'lazy' }),
+        h('div', { class: 'meta' },
+          h('b', {}, `${BADGE_EMOJI[s.badge] || ''} ${s.location}`),
+          `${d.toLocaleString('en-US', { month: 'short', day: 'numeric' })} · ${dd.toFixed(2)} ${u}`, h('br'),
+          `${s.timeText} · ${pace} /${u}`)));
+    });
+    const det = h('details', { class: 'month' },
+      h('summary', {}, h('span', {}, `${monthName} — ${list.length} Run${list.length === 1 ? '' : 's'} | ${distToDisplay(km).toFixed(1)} ${u}`)),
+      grid);
+    if (first) det.open = true; first = false;
+    frag.append(det);
+  });
+  root.replaceChildren(frag);
+}
+async function openSnap(s) {
+  const blob = await getFull(s.id);
+  if (!blob) { toast('Image not found'); return; }
+  const dd = distToDisplay(s.distKm);
+  openViewer({
+    blob, title: `${s.location} · ${dd.toFixed(2)} ${distUnitName()} · ${s.timeText}`,
+    actions: [
+      { label: preferShare ? '⬇︎ Save / Share JPEG' : '⬇︎ Download JPEG', cls: 'primary', fn: async () => {
+          const d = new Date(s.runDate);
+          await deliver(blob, `RunSnap_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${s.id}.jpg`);
+      } },
+      { label: '🗑 Delete', cls: 'danger', fn: async () => {
+          if (!confirm('Delete this snap from Run Log Snap?')) return;
+          await delSnap(s.id); closeViewer(); toast('Deleted'); renderLog();
+      } }
+    ]
+  });
+}
+
+/* ---------- navigation ---------- */
+function showTab(t) {
+  $$('.tab').forEach(x => x.classList.toggle('active', x.id === 'tab-' + t));
+  $$('.nav').forEach(x => x.classList.toggle('on', x.dataset.tab === t));
+  $('#pageTitle').textContent = t === 'log' ? 'Run Log Snap' : 'Record Run';
+  document.body.classList.remove('drawer-open');
+  window.scrollTo(0, 0);
+  if (t === 'log') renderLog(); else scheduleRender();
+}
+$$('.nav').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+$('#menuBtn').addEventListener('click', () => document.body.classList.toggle('drawer-open'));
+$('#scrim').addEventListener('click', () => document.body.classList.remove('drawer-open'));
+
+/* ---------- PWA bits ---------- */
+(function appIcon() {
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 180;
+    const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 180);
+    g.addColorStop(0, '#7DD3FC'); g.addColorStop(1, '#0EA5E9');
+    x.fillStyle = g; x.fillRect(0, 0, 180, 180);
+    x.translate(36, 36); x.scale(4.5, 4.5); x.fillStyle = '#fff'; x.fill(RUNNER_P);
+    const l = document.createElement('link'); l.rel = 'apple-touch-icon'; l.href = c.toDataURL('image/png');
+    document.head.appendChild(l);
+  } catch (e) {}
+})();
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+const standalone = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+if (/iPhone|iPad|iPod/i.test(navigator.userAgent) && !standalone && !localStorage.getItem('runsnap.banner')) $('#installBanner').hidden = false;
+$('#bannerClose').addEventListener('click', () => { $('#installBanner').hidden = true; try { localStorage.setItem('runsnap.banner', '1'); } catch (e) {} });
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+/* ---------- init ---------- */
+setSeg($('#unitSeg'), state.unit); setSeg($('#ratioSeg'), state.ratio);
+applyUnitLabels(); refreshCount(); render();
+})();
+</script>
+</body>
+</html>
