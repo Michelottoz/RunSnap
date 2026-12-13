@@ -245,7 +245,7 @@ details.month[open]>summary:after{transform:rotate(-135deg)}
         <div class="field">
           <label>Weather</label>
           <div class="row2">
-            <input type="number" id="fTemp" value="29" step="1" aria-label="Temperature">
+            <input type="number" id="fTemp" placeholder="29" step="1" aria-label="Temperature" inputmode="decimal">
             <select id="fCond" aria-label="Condition">
               <option>Sunny</option><option>Partly Cloudy</option><option>Cloudy</option><option>Rainy</option><option>Windy</option><option>Clear Night</option>
             </select>
@@ -270,6 +270,11 @@ details.month[open]>summary:after{transform:rotate(-135deg)}
         <h2>Badge &amp; comment</h2>
         <div class="quote" id="quoteBox">—<small id="quoteMeta"></small></div>
         <button class="btn block" id="shuffleBtn">🔀 Shuffle</button>
+        <div class="field" style="margin-top:12px">
+          <label for="fTag">Hashtag</label>
+          <input type="text" id="fTag" placeholder="BetterEveryday" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <div class="hint">Added after the comment as #YourTag · edit it, or clear it to hide.</div>
+        </div>
       </div>
     </div>
   </div>
@@ -304,6 +309,7 @@ const FONT_COND = '"Avenir Next Condensed","HelveticaNeue-CondensedBold","Roboto
 const RUNNER = 'M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9l1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z';
 const THUMB = 'M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z';
 const RUNNER_P = new Path2D(RUNNER), THUMB_P = new Path2D(THUMB);
+const BOLD_FILL = 'rgba(255,255,255,.7)'; // all bold text drawn at 70% opacity
 
 function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
@@ -331,12 +337,12 @@ const state = {
   dim: 0,
   route: { src: null, canvas: null, cx: 0.736, cy: 0.518, scale: 1, sens: 50, thick: 2, mode: 'auto' },
   drag: 'photo',
-  location: '', datetime: '', tempC: 29, cond: 'Sunny',
+  location: '', datetime: '', tempC: null, cond: 'Sunny', tag: typeof prefs.tag === 'string' ? prefs.tag : 'BetterEveryday',
   distKm: null, timeSec: null,
   quoteIdx: 0, poolKey: ''
 };
 function savePrefs() {
-  try { localStorage.setItem('runsnap.prefs', JSON.stringify({ unit: state.unit, ratio: state.ratio })); } catch (e) {}
+  try { localStorage.setItem('runsnap.prefs', JSON.stringify({ unit: state.unit, ratio: state.ratio, tag: state.tag })); } catch (e) {}
 }
 const isMetric = () => state.unit === 'metric';
 const distToDisplay = km => isMetric() ? km : km / KM_PER_MI;
@@ -401,11 +407,6 @@ const MAR_B = ['You crushed it — sub-{T} full marathon unlocked!', 'Broke thro
 const MAR_C = ['Sub-{T} full marathon cleared — pure grit.', '42.2K sub-{T} finished proud and strong.'];
 const TEN_A = ['Sub-{T} 10K speed — holding strong to the line.', 'Serious tempo all the way to a sub-{T} 10K.'];
 const TIERS = {
-  '5K': [
-    { limit: 20 * 60, T: '20', p: ['Sub-20 5K is serious speed — well played.', 'Pure race-day energy with a sub-20 5K finish.'] },
-    { limit: 25 * 60, T: '25', p: ['You crushed it — sub-25 5K in the bag!', 'Fast, sharp, and locked into sub-25 5K.'] },
-    { limit: 30 * 60, T: '30', p: ['Sub-30 5K unlocked — clean and snappy.', 'Smooth sub-30 5K, zero hesitation.'] }
-  ],
   '10K': [
     { limit: 40 * 60, T: '40', p: TEN_A },
     { limit: 45 * 60, T: '45', p: TEN_A },
@@ -428,20 +429,67 @@ const TIERS = {
     { limit: 360 * 60, T: '6', p: MAR_C }
   ]
 };
-const ENC_POOL = [
-  'No sub hit today — showing up still counts.',
-  'Missed the sub today, still beat your couch.',
-  'Every step out the door has value, sub or not.',
-  'No sub needed today — moving is a win.',
-  'Missed the sub today, never gave up.',
-  'Crossed the line without a sub, pure runner heart.',
-  'No sub on the clock, still got the work done.',
-  'Tough run today, sub or no sub you made it happen.',
-  "You don't need a sub every run — just keep rolling.",
-  "No sub today, healthy and clear-headed — that's a win.",
-  'Easy effort, no sub needed for getting it done.',
-  'Another clean run in the books, sub or no sub.'
+/* No Target Hit — 10 KM and up */
+const NO_HIT_10K = [
+  'Every distance you cover expands what you are capable of',
+  'Showing up for the long stretch is where real grit lives',
+  'The effort you put in is real and yours to keep',
+  'Growth happens whenever you step onto the road and give it your heart',
+  'Grit is built on the days you adapt and keep moving forward',
+  'Aiming high is already a sign of courage and expansion',
+  'Every mile you complete becomes fuel for the next chapter',
+  'Courage is staying present and finishing the road on your own terms',
+  'Every kilometer leaves you stronger than when you stepped out the door',
+  'Real resilience shines when you stay steady through shifting plans',
+  'You earned every ounce of strength with every stride you took',
+  'Every session today sharpens your readiness for tomorrow',
+  'Value the heart and effort you bring to every single stretch',
+  'High ambitions stretch your horizons and reveal your inner drive',
+  'Every tough stretch adds depth and character to your journey',
+  'You went the distance, and that already sets you apart',
+  'Every road is a new experience that adds to your story',
+  'True power is keeping your head high and your spirit bright all the way',
+  'What you build inside yourself lasts far beyond any single number',
+  "Today's run builds the foundation and momentum for tomorrow's next adventure"
 ];
+/* Under 10 KM */
+const LOW_A = [ // less than 5 km
+  '1K+ done, still chasing the sunrise',
+  '2K in the legs, zero excuses in the mind',
+  '2K+ today, stronger tomorrow',
+  'Just 3K and already feeling lighter',
+  '3K+ logged, fear left behind',
+  '3K+ of grit over glamour',
+  '4K earned one steady stride at a time',
+  '4K+ down, doubts fading out',
+  '4K+ and my mind is finally quiet',
+  '4K+ built through early alarms and grit'
+];
+const LOW_B = [ // 5 km
+  'Fun Run energy, serious life grit',
+  'Smiling through a Fun Run, fighting through every storm',
+  'Fun Run vibes, never settling for less',
+  'Turning a morning Fun Run into momentum for the whole week',
+  'Fun Run pace, unstoppable mindset',
+  'Light heart on a Fun Run, heavy focus on the goal',
+  'Fun Run miles, zero room for excuses',
+  'Finding peace in a Fun Run and power in every stride',
+  'Fun Run done, outworking yesterday',
+  'Keeping it joyful on a Fun Run, fierce on life goals'
+];
+const LOW_C = [ // 6 to 9 km
+  '6K deep and the real strength starts here',
+  '6K+ logged, legs heavy, spirit undefeated',
+  '7K of steady rhythm when life feels chaotic',
+  '7K+ down, turning pressure into power',
+  '7K+ in, comfort is no longer an option',
+  '8K pushed past the wall and into clarity',
+  '8K+ earned through consistency, not luck',
+  '8K+ of pure resilience on tired legs',
+  '9K close to double digits, tougher than every excuse',
+  '9K+ built step by step when giving up was easier'
+];
+const TEN_K_MIN = 9.7; // same lower bound as the 10K category; below this = "under 10 KM"
 function catFromKm(d) {
   if (d >= 4.8 && d <= 5.6) return '5K';
   if (d >= 9.7 && d <= 10.9) return '10K';
@@ -449,25 +497,28 @@ function catFromKm(d) {
   if (d >= 41 && d <= 44.5) return 'Full';
   return 'Fun';
 }
-const CAT_NAME = { '5K': '5K', '10K': 'Mini', 'Half': 'Half', 'Full': 'Full', 'Fun': 'Fun Run' };
 const CAT_FULL = { '5K': '5K', '10K': '10K / Mini', 'Half': 'Half marathon', 'Full': 'Full marathon', 'Fun': 'Fun Run' };
 
 function buildComment(km, sec) {
   const cat = catFromKm(km);
-  const tiers = TIERS[cat];
+  const low = km < TEN_K_MIN;
+  const tiers = low ? null : TIERS[cat];
   const hit = tiers ? (tiers.find(t => sec < t.limit) || null) : null;
-  let pool = [];
+  let pool, poolId;
   if (hit) {
-    hit.p.forEach(p => pool.push(p.replace(/\{T\}/g, hit.T)));
+    pool = hit.p.map(p => p.replace(/\{T\}/g, hit.T)); poolId = hit.T;
+  } else if (low) {
+    const set = km < 4.8 ? LOW_A : km < 6 ? LOW_B : LOW_C;
+    pool = set; poolId = km < 4.8 ? 'A' : km < 6 ? 'B' : 'C';
+    if (set !== LOW_B) { // keep the "3K" lines on a 3.x km run, etc.
+      const w = Math.floor(km), m = set.filter(t => parseInt(t, 10) === w);
+      if (m.length) { pool = m; poolId += w; }
+    }
   } else {
-    pool = [
-      `No sub hit today — showing up for your ${CAT_NAME[cat]} still counts.`,
-      `No sub needed today — finishing your ${CAT_NAME[cat]} is a win.`,
-      ...ENC_POOL
-    ];
+    pool = NO_HIT_10K; poolId = 'nohit';
   }
   const badge = hit ? (cat === 'Full' ? 'gold' : cat === 'Half' ? 'silver' : 'bronze') : 'thumb';
-  const key = [cat, hit ? hit.T : '-'].join('|');
+  const key = [cat, poolId].join('|');
   if (key !== state.poolKey) {
     state.poolKey = key;
     state.quoteIdx = Math.floor(Math.random() * pool.length);
@@ -475,6 +526,7 @@ function buildComment(km, sec) {
   const comment = pool[state.quoteIdx % pool.length];
   return { cat, hit, badge, comment, poolSize: pool.length };
 }
+const hashtagText = () => { const t = (state.tag || '').trim().replace(/^#+/, '').replace(/\s+/g, ''); return t ? ' #' + t : ''; };
 
 /* ---------- derived values ---------- */
 function compute() {
@@ -482,10 +534,10 @@ function compute() {
   const sec = state.timeSec ?? 4 * 3600 + 30 * 60;
   const dd = distToDisplay(km);
   const c = buildComment(km, sec);
-  const temp = state.tempC == null ? null : Math.round(cToDisplay(state.tempC));
+  const temp = Math.round(cToDisplay(state.tempC == null ? 29 : state.tempC));
   const weather = 'Weather : ' + (temp == null ? '' : `${temp}°${isMetric() ? 'C' : 'F'}, `) + state.cond;
   return {
-    km, sec, dd, c,
+    km, sec, dd, c, commentFull: c.comment + hashtagText(),
     distText: dd.toFixed(2),
     timeText: fmtTime(sec),
     paceText: fmtPace(sec / dd),
@@ -580,18 +632,29 @@ function drawMedal(c, cx, cy, R, k, kind) {
   c.closePath(); c.fill(); c.stroke();
   c.restore();
 }
+function drawThumbBadge(c, cx, cy, R) {
+  // Thumbs-up badge copied from Finisher_Verified.html (translucent disc + white ring + thumb glyph)
+  const f = R / 41, sc = (88 * f * 0.5) / 24;
+  c.save();
+  c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 8 * f; c.shadowOffsetX = 0; c.shadowOffsetY = 3 * f;
+  c.fillStyle = 'rgba(255,255,255,0.18)'; c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = '#fff'; c.lineWidth = 4 * f; c.stroke();
+  c.translate(cx - 12 * sc, cy - 11 * sc); c.scale(sc, sc);
+  c.fillStyle = '#fff'; c.fill(THUMB_P);
+  c.restore();
+}
 function drawGlyph(c, path, x, y, size) {
   c.save(); c.translate(x, y); c.scale(size / 24, size / 24); c.fillStyle = '#fff'; c.fill(path); c.restore();
 }
 function drawBadgeAndComment(c, W, H, k, info) {
   const cx = 107 * k, cy = 95 * k;
-  if (info.c.badge === 'thumb') drawGlyph(c, THUMB_P, cx - 44 * k, cy - 42 * k, 88 * k);
+  if (info.c.badge === 'thumb') drawThumbBadge(c, cx, cy, 48 * k);
   else drawMedal(c, cx, cy, 48 * k, k, info.c.badge);
   const x0 = 182 * k, maxW = W - x0 - 112 * k;
-  c.fillStyle = '#fff'; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  c.fillStyle = BOLD_FILL; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
   let s = 58 * k, lines;
   for (;;) {
-    c.font = font(700, s); lines = wrapText(c, info.c.comment, maxW);
+    c.font = font(700, s); lines = wrapText(c, info.commentFull, maxW);
     if (lines.length <= 2 || s <= 32 * k) break; s -= 3 * k;
   }
   const lh = s * 1.08, total = lines.length * lh;
@@ -599,8 +662,9 @@ function drawBadgeAndComment(c, W, H, k, info) {
   lines.forEach(l => { c.fillText(l, x0, y); y += lh; });
 }
 function drawHeader(c, W, H, k, info) {
-  c.fillStyle = '#fff'; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  c.textAlign = 'left'; c.textBaseline = 'alphabetic';
   drawGlyph(c, RUNNER_P, 46 * k, 206 * k, 56 * k);
+  c.fillStyle = BOLD_FILL;
   const title = `${info.loc} Running`;
   fitSize(c, title, W - 108 * k - 120 * k, 700, 72 * k, 36 * k);
   c.fillText(title, 108 * k, 262 * k);
@@ -612,16 +676,16 @@ function drawHeader(c, W, H, k, info) {
   c.fillText(info.weather, 46 * k, 421 * k);
 }
 function drawStats(c, W, H, k, info) {
-  const last = H - 272 * k, gap = 163 * k, x = 52 * k;
+  const last = H * 0.9, gap = 163 * k, x = 52 * k; // bottom margin = 1/10 of image height
   const rows = [['DISTANCE', info.distText, info.distUnit], ['TOTAL TIME', info.timeText, ''], ['AVG PACE', info.paceText, info.paceUnit]];
   c.textAlign = 'left'; c.textBaseline = 'alphabetic';
   rows.forEach((r, i) => {
     const vy = last - (2 - i) * gap, ly = vy - 74 * k;
     c.fillStyle = 'rgba(255,255,255,.88)'; c.font = font(400, 40 * k); c.fillText(r[0], x, ly);
-    c.fillStyle = '#fff'; c.font = font(700, 84 * k); c.fillText(r[1], x, vy);
+    c.fillStyle = BOLD_FILL; c.font = font(700, 84 * k); c.fillText(r[1], x, vy);
     if (r[2]) {
       const w = c.measureText(r[1]).width;
-      c.font = font(400, 44 * k); c.fillText(r[2], x + w + 8 * k, vy);
+      c.fillStyle = '#fff'; c.font = font(400, 44 * k); c.fillText(r[2], x + w + 8 * k, vy);
     }
   });
   const top = last - 2 * gap - 74 * k - 67 * k, bottom = last + 57 * k;
@@ -638,7 +702,7 @@ function drawTag(c, W, H, k) {
   c.fillStyle = 'rgba(156,163,175,.93)';
   c.fillRect(W - tw2, ty, tw2, th);
   c.translate(W - tw2 / 2, ty + th / 2); c.rotate(Math.PI / 2);
-  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillStyle = BOLD_FILL; c.textAlign = 'center'; c.textBaseline = 'middle';
   c.shadowColor = 'rgba(0,0,0,.28)'; c.shadowBlur = 4 * k;
   c.fillText(label, 0, 2 * k);
   c.restore();
@@ -669,7 +733,7 @@ function scheduleRender() { if (raf) return; raf = requestAnimationFrame(() => {
 function updateReadouts(info) {
   $('#paceOut').textContent = `${info.paceText} ${info.paceUnit}`;
   const names = { gold: 'Gold medal', silver: 'Silver medal', bronze: 'Bronze medal', thumb: 'Good Job thumbs-up' };
-  $('#quoteBox').firstChild.textContent = info.c.comment;
+  $('#quoteBox').firstChild.textContent = info.commentFull;
   $('#quoteMeta').textContent = `${names[info.c.badge]} · ${CAT_FULL[info.c.cat]}${info.c.hit ? ' · sub-' + info.c.hit.T : ''}` +
     (info.c.poolSize > 1 ? ` · ${(state.quoteIdx % info.c.poolSize) + 1}/${info.c.poolSize}` : '');
   $('#unitPill').textContent = isMetric() ? 'Metric' : 'Imperial';
@@ -813,6 +877,7 @@ function applyUnitLabels() {
   $('#distUnit').textContent = distUnitName();
   $('#tempUnit').textContent = isMetric() ? '°C' : '°F';
   $('#fDist').placeholder = isMetric() ? '42' : '26.2';
+  $('#fTemp').placeholder = isMetric() ? '29' : '84';
 }
 const distUnitName = () => isMetric() ? 'km' : 'mi';
 function setUnit(u) {
@@ -846,6 +911,8 @@ $('#fTime').addEventListener('input', e => {
   $('#timeHint').textContent = sec ? `Shown as ${fmtTime(sec)}` : (bad ? 'Use h.mm.ss or h:mm:ss' : 'h.mm.ss or h:mm:ss');
   scheduleRender();
 });
+$('#fTag').value = state.tag;
+$('#fTag').addEventListener('input', e => { state.tag = e.target.value; savePrefs(); scheduleRender(); });
 $('#shuffleBtn').addEventListener('click', () => {
   const n = lastInfo ? lastInfo.c.poolSize : 1;
   if (n > 1) { let i; do { i = Math.floor(Math.random() * n); } while (i === state.quoteIdx % n); state.quoteIdx = i; }
@@ -987,7 +1054,7 @@ async function saveAndExport() {
       monthKey: `${runDate.getFullYear()}-${pad(runDate.getMonth() + 1)}`,
       dateText: state.datetime.trim(), location: state.location.trim() || info.loc,
       distKm: info.km, timeSec: info.sec, timeText: info.timeText, paceSecPerKm: info.sec / info.km,
-      badge: info.c.badge, comment: info.c.comment, ratio: state.ratio
+      badge: info.c.badge, comment: info.commentFull, ratio: state.ratio
     };
     const sharing = deliver(blob, name);
     const storing = makeThumb().then(th => addSnap(meta, th, blob));
