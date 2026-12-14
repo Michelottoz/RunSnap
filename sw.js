@@ -1,6 +1,6 @@
 /* RunSnap service worker — offline cache (stale-while-revalidate).
    Bump CACHE_VERSION whenever you change index.html so phones pick up the update. */
-const CACHE_VERSION = 'runsnap-v2';
+const CACHE_VERSION = 'runsnap-v3';
 const CORE = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
